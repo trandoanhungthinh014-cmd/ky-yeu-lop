@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thanh Xuân Của Chúng Ta - Website Kỷ Yếu & Lưu Bút</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+  <style>
+    :root {
+      --primary: #ff5c8a;
+      --primary-dark: #e03e6d;
+      --secondary: #6c63ff;
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    body.edit-mode [data-sync] {
+      outline: 2px dashed #ff5c8a;
+      outline-offset: 4px;
+      border-radius: 6px;
+      cursor: text;
+      transition: background 0.2s;
+    }
+    body.edit-mode [data-sync]:focus {
+      background: rgba(255, 92, 138, 0.12);
+      outline-style: solid;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .edit-toggle-btn, .key-btn {
+      background: #f3f4f6;
+      color: #1f2937;
+      border: 1.5px solid #d1d5db;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .edit-toggle-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(255, 92, 138, 0.35);
+    }
+
+    .key-btn.has-key {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+
+    .pick-photo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111827;
+      border: 1px solid #d1d5db;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .pick-photo-btn:hover { background: #fff5f8; border-color: var(--primary); color: var(--primary-dark); }
+
+    .hero-pick-wrap {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 4;
+    }
+
+    .card-pick-wrap {
+      margin-top: 8px;
+    }
+
+    .gallery-pick-wrap {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 3;
+    }
+
+    .gatekeeper-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(135deg, #ffe4ec 0%, #e0e7ff 50%, #fef3c7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .gatekeeper-overlay.hidden { display: none; }
+
+    .gate-card {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    }
+
+    .gate-img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .gate-question {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 18px;
+    }
+
+    .gate-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .gate-btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #e5e7eb;
+      background: #f9fafb;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2937;
+      cursor: pointer;
+    }
+
+    .gate-btn:hover {
+      border-color: var(--primary);
+      background: #fff5f8;
+    }
+
+    .skip-gate-btn {
+      margin-top: 14px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .gate-alert {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .gate-alert.show { display: flex; }
+
+    .alert-content {
+      background: #ffffff;
+      padding: 24px 32px;
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .alert-icon { font-size: 48px; margin-bottom: 10px; }
+    #alertMsg { font-size: 15px; font-weight: 600; color: #1f2937; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #111827;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+    .nav-links a {
+      text-decoration: none;
+      color: #4b5563;
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      background: #ffe4ec;
+      color: var(--primary-dark);
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 24px 16px 80px; }
+    .section { margin-bottom: 68px; scroll-margin-top: 84px; }
+    .section-header { text-align: center; margin-bottom: 28px; }
+
+    .section-tag {
+      display: inline-block;
+      background: #eef2ff;
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .section-title { font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; color: #111827; }
+    .section-sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+    .hero-grid { display: grid; grid-template-columns: 1fr 310px; gap: 20px; }
+    @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .hero-banner {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      min-height: 380px;
+      display: flex;
+      align-items: flex-end;
+      box-shadow: var(--shadow);
+      background: #1e293b;
+    }
+
+    .hero-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
+
+    .hero-overlay {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 32px 24px;
+      background: linear-gradient(to top, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.15));
+      color: #fff;
+    }
+
+    .hero-overlay h1 { font-size: clamp(26px, 4.5vw, 42px); font-weight: 800; margin-bottom: 8px; }
+    .hero-overlay p { font-size: 15px; color: #e5e7eb; margin-bottom: 18px; }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .side-cards { display: flex; flex-direction: column; gap: 16px; }
+    .mini-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .mini-card-title { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; }
+
+    .members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+    .member-card {
+      background: var(--card);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .member-card img { width: 100%; height: 200px; object-fit: cover; display: block; }
+    .member-info { padding: 12px; }
+    .member-name { font-weight: 700; font-size: 15px; }
+    .member-role { font-size: 12px; color: var(--muted); }
+
+    .gallery-toolbar { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .reaction-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .gallery-item { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; box-shadow: var(--shadow); cursor: pointer; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gallery-caption {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 10px 14px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .floating-heart {
+      position: fixed;
+      bottom: 24px;
+      z-index: 999;
+      font-size: 24px;
+      pointer-events: none;
+      animation: floatUp 2.2s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-260px) scale(1.35); opacity: 0; }
+    }
+
+    .timeline { position: relative; max-width: 860px; margin: 0 auto; }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(to bottom, var(--primary), var(--secondary));
+    }
+
+    .timeline-item { width: 100%; padding: 12px 8px 12px 46px; position: relative; }
+    .timeline-box {
+      background: var(--card);
+      padding: 16px 18px;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .timeline-date { font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+    .timeline-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
+    .timeline-desc { font-size: 13.5px; color: var(--muted); }
+
+    .film-card { max-width: 860px; margin: 0 auto; background: #111827; border-radius: 24px; overflow: hidden; color: #fff; box-shadow: var(--shadow); }
+    .film-card video { width: 100%; max-height: 440px; display: block; background: #000; }
+    .film-picker { padding: 12px 20px 0; background: #182235; }
+    .film-picker label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; }
+    .film-footer { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #182235; }
+
+    .note-form {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      background: var(--card);
+      padding: 18px;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .note-form textarea { min-height: 80px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); font-family: inherit; }
+    .note-form input, .note-form select { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); font-family: inherit; background: #fff; }
+
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+    .sticky-note { padding: 18px 16px 14px; border-radius: 6px 18px 18px 18px; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08); min-height: 175px; display: flex; flex-direction: column; justify-content: space-between; }
+    .sticky-note.pink { background: #ffe4ec; }
+    .sticky-note.yellow { background: #fef9c3; }
+    .sticky-note.green { background: #dcfce7; }
+    .sticky-note.blue { background: #e0f2fe; }
+    .sticky-note.purple { background: #f3e8ff; }
+
+    .note-text { font-family: 'Caveat', cursive; font-size: 22px; line-height: 1.25; color: #1f2937; margin-bottom: 12px; }
+    .note-author { font-size: 12.5px; font-weight: 700; color: #4b5563; text-align: right; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 22px; max-width: 420px; width: 100%; overflow: hidden; text-align: center; }
+    .modal-box img { width: 100%; height: 250px; object-fit: cover; }
+    .modal-body { padding: 20px; }
+    .modal-close { margin-top: 14px; padding: 9px 20px; border-radius: 12px; border: none; background: #111827; color: #fff; font-family: inherit; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="gatekeeper" class="gatekeeper-overlay">
+    <div class="gate-card">
+      <img id="gateImg" class="gate-img" src="" alt="Cau hoi" />
+      <p class="gate-question">Biệt danh của lớp trưởng là gì?</p>
+      <div class="gate-options">
+        <button type="button" class="gate-btn" data-answer="A">A. LDS</button>
+        <button type="button" class="gate-btn" data-answer="B">B. Boss</button>
+        <button type="button" class="gate-btn" data-answer="C">C. Rắn độc</button>
+        <button type="button" class="gate-btn" data-answer="D">D. Rắn chúa</button>
+      </div>
+      <button type="button" class="skip-gate-btn" id="skipGateBtn">Vào thẳng trang kỷ yếu</button>
+    </div>
+  </div>
+
+  <div id="gateAlert" class="gate-alert">
+    <div class="alert-content">
+      <div id="alertIcon" class="alert-icon">😢</div>
+      <p id="alertMsg"></p>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#home" class="brand"><span class="brand-logo">TX</span><span data-sync="brand_name">Thanh Xuân</span></a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#home" class="active">Trang chủ</a>
+        <a href="#members">Thành viên</a>
+        <a href="#gallery">Khoảnh khắc</a>
+        <a href="#timeline">Hành trình</a>
+        <a href="#film">Phim ngắn</a>
+        <a href="#guestbook">Lưu bút</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" id="setKeyBtn" class="key-btn">🔑 API Key</button>
+        <button type="button" id="toggleEditBtn" class="edit-toggle-btn">✏️ Sửa chung: TẮT</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="home" class="section">
+      <div class="hero-grid">
+        <div class="hero-banner">
+          <img id="heroImg" src="" alt="Tap the lop" />
+          <div class="hero-pick-wrap">
+            <label class="pick-photo-btn">📷 Đổi ảnh bìa <input type="file" accept="image/*" id="heroPhotoInput" hidden /></label>
+          </div>
+          <div class="hero-overlay">
+            <h1 data-sync="hero_title">Thanh Xuân Của Chúng Ta</h1>
+            <p data-sync="hero_subtitle">Tuổi trẻ rực rỡ - Những kỷ niệm không bao giờ quên</p>
+            <a href="#members" class="btn-primary">Khám phá kỷ yếu ✨</a>
+          </div>
+        </div>
+        <div class="side-cards">
+          <div class="mini-card">
+            <div class="mini-card-title" data-sync="card1_title">📌 Kỷ niệm đáng nhớ</div>
+            <p data-sync="card1_body">20/11 - Ngày Nhà Giáo Việt Nam, tiếng cười rộn ràng khắp sân trường và những khung hình đáng nhớ.</p>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-title" data-sync="card2_title">💌 Tâm sự nhỏ</div>
+            <p data-sync="card2_body">Dù mai này đi xa, mong rằng mỗi lần quay đầu nhìn lại, chúng ta vẫn thấy một thời thanh xuân thật đẹp.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="members" class="section">
+      <div class="section-header">
+        <span class="section-tag">ĐẠI GIA ĐÌNH</span>
+        <h2 class="section-title" data-sync="members_heading">Thành Viên</h2>
+        <p class="section-sub">Nhấn vào từng thành viên để xem lời nhắn hoặc bấm "Chọn ảnh" để tải ảnh cho cả lớp cùng thấy</p>
+      </div>
+      <div class="members-grid" id="membersGrid"></div>
+    </section>
+
+    <section id="gallery" class="section">
+      <div class="section-header">
+        <span class="section-tag">ALBUM ẢNH</span>
+        <h2 class="section-title" data-sync="gallery_heading">Khoảnh Khắc</h2>
+        <p class="section-sub">Những bức ảnh lưu giữ nụ cười rạng rỡ nhất</p>
+      </div>
+      <div class="gallery-toolbar">
+        <button type="button" class="reaction-btn" onclick="spawnHearts('❤️', 8)">❤️ Thả tim</button>
+        <button type="button" class="reaction-btn" onclick="spawnHearts('💖', 8)">💖 Yêu thương</button>
+        <button type="button" class="reaction-btn" onclick="spawnHearts('✨', 8)">✨ Rực rỡ</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <section id="timeline" class="section">
+      <div class="section-header">
+        <span class="section-tag">DẤU MỐC THỜI GIAN</span>
+        <h2 class="section-title" data-sync="timeline_heading">Hành Trình Của Chúng Ta</h2>
+        <p class="section-sub">Từ những ngày đầu bỡ ngỡ đến lúc trưởng thành</p>
+      </div>
+      <div class="timeline" id="timelineList"></div>
+    </section>
+
+    <section id="film" class="section">
+      <div class="section-header">
+        <span class="section-tag">VIDEO KỶ YẾU</span>
+        <h2 class="section-title">Phim Ngắn Kỷ Niệm</h2>
+        <p class="section-sub">Thước phim lưu giữ thanh xuân</p>
+      </div>
+      <div class="film-card">
+        <video id="filmVideo" controls preload="metadata">
+          <source src="kiniemdangnho.mp4" type="video/mp4" />
+          Trình duyệt của bạn không hỗ trợ phát video này.
+        </video>
+        <div class="film-picker">
+          <label for="localVideoPicker">Chọn file video trực tiếp từ máy (khuyên dùng khi mở trên điện thoại):</label>
+          <input id="localVideoPicker" type="file" accept="video/*" style="color: #fff; font-size: 13px; width: 100%;" />
+        </div>
+        <div class="film-footer">
+          <p id="videoStatus">🎬 Mặc định: <code>kiniemdangnho.mp4</code> (hoặc chọn file video ở trên).</p>
+          <button type="button" class="btn-primary" onclick="spawnHearts('🎆', 10)">Gửi tràng pháo tay 👏</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="guestbook" class="section">
+      <div class="section-header">
+        <span class="section-tag">LƯU BÚT</span>
+        <h2 class="section-title">Những Lời Nhắn Nhủ</h2>
+        <p class="section-sub">Viết một lời chúc gửi tới tập thể lớp (tự động đồng bộ cho mọi người)</p>
+      </div>
+      <form class="note-form" id="noteForm">
+        <textarea id="noteInput" placeholder="Viết lời nhắn của bạn..." required></textarea>
+        <input type="text" id="noteAuthor" placeholder="Tên của bạn" required />
+        <select id="noteColor">
+          <option value="pink">Hồng pastel</option>
+          <option value="yellow">Vàng nhạt</option>
+          <option value="green">Xanh bạc hà</option>
+          <option value="blue">Xanh da trời</option>
+          <option value="purple">Tím pastel</option>
+        </select>
+        <button type="submit" class="btn-primary" style="justify-content: center;">📌 Ghim lời nhắn lên bảng lưu bút</button>
+      </form>
+      <div class="notes-grid" id="notesGrid"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="memberModal" onclick="closeMemberModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <img id="modalImg" src="" alt="" />
+      <div class="modal-body">
+        <h3 id="modalName" style="font-size: 20px; font-weight: 800;"></h3>
+        <p id="modalRole" style="color: var(--primary-dark); font-weight: 600; font-size: 13.5px; margin: 4px 0 10px;"></p>
+        <p id="modalQuote" style="color: #374151; font-size: 14px;"></p>
+        <button type="button" class="modal-close" onclick="closeMemberModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
+    const room = gun.get('ky-yeu-9a5-thanh-xuan-v1');
+    const sharedTexts = room.get('texts');
+    const sharedNotes = room.get('notes');
+    const sharedPhotos = room.get('photos');
+
+    const KEY_STORAGE = 'imgbb_api_key_9a5';
+    const setKeyBtn = document.getElementById('setKeyBtn');
+
+    function getImgbbKey() {
+      return (localStorage.getItem(KEY_STORAGE) || '').trim();
+    }
+
+    function refreshKeyBadge() {
+      const hasKey = Boolean(getImgbbKey());
+      setKeyBtn.classList.toggle('has-key', hasKey);
+      setKeyBtn.textContent = hasKey ? '🔑 Key: Đã lưu' : '🔑 API Key';
+    }
+    refreshKeyBadge();
+
+    setKeyBtn.addEventListener('click', () => {
+      const current = getImgbbKey();
+      const input = prompt('Nhập ImgBB API Key miễn phí (lấy tại api.imgbb.com) để tải ảnh cho cả lớp cùng thấy:', current);
+      if (input === null) return;
+      const trimmed = input.trim();
+      if (trimmed) localStorage.setItem(KEY_STORAGE, trimmed);
+      else localStorage.removeItem(KEY_STORAGE);
+      refreshKeyBadge();
+    });
+
+    let isEditMode = false;
+    const toggleEditBtn = document.getElementById('toggleEditBtn');
+
+    function applyEditMode(enabled) {
+      isEditMode = enabled;
+      document.body.classList.toggle('edit-mode', enabled);
+      toggleEditBtn.classList.toggle('active', enabled);
+      toggleEditBtn.textContent = enabled ? '✅ Sửa chung: BẬT' : '✏️ Sửa chung: TẮT';
+      document.querySelectorAll('[data-sync]').forEach(el => {
+        el.contentEditable = enabled ? 'true' : 'false';
+      });
+    }
+
+    toggleEditBtn.addEventListener('click', () => applyEditMode(!isEditMode));
+
+    function bindSyncElement(el) {
+      const key = el.getAttribute('data-sync');
+      if (!key) return;
+      sharedTexts.get(key).on((val) => {
+        if (typeof val === 'string' && document.activeElement !== el && el.textContent !== val) {
+          el.textContent = val;
+        }
+      });
+      el.addEventListener('input', () => {
+        if (isEditMode) {
+          sharedTexts.get(key).put(el.textContent);
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-sync]').forEach(bindSyncElement);
+
+    async function uploadAndSyncPhoto(file, photoKey, targetImgEl, labelEl) {
+      if (!file) return;
+      const oldLabel = labelEl ? labelEl.textContent : "";
+      const previewUrl = URL.createObjectURL(file);
+      targetImgEl.src = previewUrl;
+
+      const apiKey = getImgbbKey();
+      if (!apiKey) {
+        alert("Bạn chưa nhập ImgBB API Key. Bấm nút '🔑 API Key' trên thanh menu để dán key miễn phí từ api.imgbb.com nhé.");
+        return;
+      }
+
+      if (labelEl) labelEl.textContent = "⏳ Đang tải...";
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success && data.data && data.data.url) {
+          sharedPhotos.get(photoKey).put(data.data.url);
+          targetImgEl.src = data.data.url;
+        } else {
+          alert("ImgBB từ chối yêu cầu: hãy kiểm tra lại API Key của bạn.");
+        }
+      } catch (err) {
+        alert("Tải ảnh lên thất bại, vui lòng thử lại.");
+      } finally {
+        if (labelEl) labelEl.textContent = oldLabel;
+      }
+    }
+
+    function bindSharedPhotoPicker(inputEl, targetImgEl, photoKey, labelEl) {
+      sharedPhotos.get(photoKey).on((url) => {
+        if (typeof url === "string" && url.startsWith("http") && targetImgEl.src !== url) {
+          targetImgEl.src = url;
+        }
+      });
+
+      if (!inputEl) return;
+      inputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        uploadAndSyncPhoto(file, photoKey, targetImgEl, labelEl);
+      });
+    }
+
+    function makePhoto(label, sublabel, bg1, bg2) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 600, 450);
+      grad.addColorStop(0, bg1);
+      grad.addColorStop(1, bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 600, 450);
+
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.beginPath();
+      ctx.arc(300, 170, 66, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(300, 340, 110, Math.PI, 0);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 26px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, 300, 422);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    document.getElementById("gateImg").src = makePhoto("KY YEU LOP MINH", "Tra loi dung de mo cua", "#ff758f", "#6c63ff");
+    const heroImgEl = document.getElementById("heroImg");
+    heroImgEl.src = makePhoto("THANH XUAN CUA CHUNG TA", "Tap the lop - Nien khoa ruc ro", "#4f46e5", "#ec4899");
+    const heroPickWrap = document.querySelector(".hero-pick-wrap");
+    bindSharedPhotoPicker(
+      document.getElementById("heroPhotoInput"),
+      heroImgEl,
+      "hero_photo",
+      heroPickWrap ? heroPickWrap.querySelector(".pick-photo-btn") : null
+    );
+
+    const videoPicker = document.getElementById("localVideoPicker");
+    const filmVideo = document.getElementById("filmVideo");
+    const videoStatus = document.getElementById("videoStatus");
+    let currentVideoUrl = "";
+
+    if (videoPicker && filmVideo) {
+      videoPicker.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+        currentVideoUrl = URL.createObjectURL(file);
+        filmVideo.removeAttribute("src");
+        while (filmVideo.firstChild) filmVideo.removeChild(filmVideo.firstChild);
+        filmVideo.src = currentVideoUrl;
+        filmVideo.load();
+        if (videoStatus) videoStatus.textContent = `🎬 Đang phát video từ máy: ${file.name}`;
+      });
+    }
+
+    const CORRECT_ANSWER = "D";
+    const gatekeeper = document.getElementById("gatekeeper");
+    const gateAlert = document.getElementById("gateAlert");
+    const alertIcon = document.getElementById("alertIcon");
+    const alertMsg = document.getElementById("alertMsg");
+
+    document.querySelectorAll(".gate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.getAttribute("data-answer") === CORRECT_ANSWER) {
+          alertIcon.textContent = "🎉";
+          alertMsg.textContent = "Chúc mừng trở lại";
+          gateAlert.classList.add("show");
+          setTimeout(() => {
+            gateAlert.classList.remove("show");
+            gatekeeper.classList.add("hidden");
+          }, 1200);
+        } else {
+          alertIcon.textContent = "😢";
+          alertMsg.textContent = "Bạn không phải là thành viên của lớp này";
+          gateAlert.classList.add("show");
+          setTimeout(() => gateAlert.classList.remove("show"), 1300);
+        }
+      });
+    });
+
+    document.getElementById("skipGateBtn").addEventListener("click", () => {
+      gateAlert.classList.remove("show");
+      gatekeeper.classList.add("hidden");
+    });
+
+    const members = [
+      { name: "Trần Thịnh", role: "Thành viên • Chụp ảnh", quote: "Mong cả lớp luôn giữ được nụ cười tươi như hôm nay.", c1: "#f43f5e", c2: "#fb923c" },
+      { name: "Thế Kiệt", role: "Thành viên • Văn nghệ", quote: "Những buổi tập văn nghệ chiều muộn sẽ mãi là ký ức đẹp.", c1: "#8b5cf6", c2: "#ec4899" },
+      { name: "Hoàng Yến", role: "Thành viên • Kỷ yếu", quote: "Cảm ơn vì đã là một phần thanh xuân của nhau.", c1: "#06b6d4", c2: "#3b82f6" },
+      { name: "Minh Hoàng", role: "Thành viên • Thể thao", quote: "Hết mình trên sân, hết lòng vì tập thể!", c1: "#10b981", c2: "#14b8a6" },
+      { name: "Kim Ngân", role: "Thành viên • Lưu bút", quote: "Chúc tất cả đều chạm tới ước mơ của riêng mình.", c1: "#f59e0b", c2: "#ef4444" },
+      { name: "Trọng Phúc", role: "Thành viên • Kỷ yếu", quote: "Thanh xuân không dài, nhưng đủ để nhớ cả đời.", c1: "#6366f1", c2: "#a855f7" },
+      { name: "Đức Trí", role: "Thành viên • Chụp ảnh", quote: "Ghi lại từng khoảnh khắc trước khi nói lời tạm biệt.", c1: "#ec4899", c2: "#f43f5e" },
+      { name: "Thảo Linh", role: "Thành viên • Kỷ yếu", quote: "Hẹn ngày gặp lại khi tất cả đều rực rỡ.", c1: "#0ea5e9", c2: "#6366f1" }
+    ];
+
+    const membersGrid = document.getElementById("membersGrid");
+    members.forEach((m, idx) => {
+      const imgSrc = makePhoto(m.name, m.role, m.c1, m.c2);
+      const card = document.createElement("div");
+      card.className = "member-card";
+      card.innerHTML = `<img class="member-avatar" src="${imgSrc}" alt="${m.name}" /><div class="member-info"><div class="member-name" data-sync="member_name_${idx}">${m.name}</div><div class="member-role" data-sync="member_role_${idx}">${m.role}</div><div class="card-pick-wrap" onclick="event.stopPropagation()"><label class="pick-photo-btn">📷 Chọn ảnh <input type="file" accept="image/*" class="member-photo-input" hidden /></label></div></div>`;
+      card.querySelectorAll('[data-sync]').forEach(bindSyncElement);
+
+      const avatarImg = card.querySelector('.member-avatar');
+      const photoInput = card.querySelector('.member-photo-input');
+      const pickBtn = card.querySelector('.pick-photo-btn');
+      bindSharedPhotoPicker(photoInput, avatarImg, `member_photo_${idx}`, pickBtn);
+
+      card.addEventListener("click", () => {
+        if (isEditMode) return;
+        const currentName = card.querySelector('.member-name').textContent;
+        const currentRole = card.querySelector('.member-role').textContent;
+        document.getElementById("modalImg").src = avatarImg.src;
+        document.getElementById("modalName").textContent = currentName;
+        document.getElementById("modalRole").textContent = currentRole;
+
+        const modalQuoteEl = document.getElementById("modalQuote");
+        modalQuoteEl.textContent = `“${m.quote}”`;
+        sharedTexts.get(`member_quote_${idx}`).once((val) => {
+          if (typeof val === 'string') modalQuoteEl.textContent = val;
+        });
+
+        document.getElementById("memberModal").classList.add("open");
+      });
+      membersGrid.appendChild(card);
+    });
+
+    function closeMemberModal(e) {
+      if (!e || e.target.id === "memberModal") document.getElementById("memberModal").classList.remove("open");
+    }
+
+    const galleryItems = [
+      { title: "Tung nón tốt nghiệp", c1: "#e11d48", c2: "#f97316" },
+      { title: "Áo dài & Vest thanh xuân", c1: "#7c3aed", c2: "#db2777" },
+      { title: "Sân trường nắng vàng", c1: "#0284c7", c2: "#22c55e" },
+      { title: "Hội thao rực lửa", c1: "#ea580c", c2: "#eab308" },
+      { title: "Góc lớp thân thương", c1: "#4f46e5", c2: "#06b6d4" },
+      { title: "Nụ cười ngày chia tay", c1: "#be185d", c2: "#9333ea" }
+    ];
+
+    const galleryGrid = document.getElementById("galleryGrid");
+    galleryItems.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "gallery-item";
+      div.innerHTML = `<img class="gallery-photo" src="${makePhoto(item.title, "Khoanh khac ky yeu", item.c1, item.c2)}" alt="${item.title}" /><div class="gallery-pick-wrap" onclick="event.stopPropagation()"><label class="pick-photo-btn">📷 Thêm ảnh <input type="file" accept="image/*" class="gallery-photo-input" hidden /></label></div><div class="gallery-caption" data-sync="gallery_cap_${idx}">${item.title}</div>`;
+      div.querySelectorAll('[data-sync]').forEach(bindSyncElement);
+
+      const gImg = div.querySelector('.gallery-photo');
+      const gInput = div.querySelector('.gallery-photo-input');
+      const gBtn = div.querySelector('.pick-photo-btn');
+      bindSharedPhotoPicker(gInput, gImg, `gallery_photo_${idx}`, gBtn);
+
+      div.addEventListener("click", () => { if (!isEditMode) spawnHearts("❤️", 5); });
+      galleryGrid.appendChild(div);
+    });
+
+    function spawnHearts(symbol = "❤️", count = 6) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const el = document.createElement("div");
+          el.className = "floating-heart";
+          el.textContent = symbol;
+          el.style.left = (15 + Math.random() * 70) + "vw";
+          el.style.fontSize = (20 + Math.random() * 14) + "px";
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 2200);
+        }, i * 90);
+      }
+    }
+
+    const milestones = [
+      { date: "Tháng 9", title: "Ngày Tựu Trường", desc: "Những gương mặt đầu tiên làm quen dưới mái trường mới." },
+      { date: "Tháng 11", title: "20/11 - Ngày Nhà Giáo Việt Nam", desc: "Những tiết mục văn nghệ và lời tri ân gửi tới thầy cô." },
+      { date: "Tháng 3", title: "Hội Thao & Hoạt Động Ngoại Khóa", desc: "Cổ vũ hết mình, gắn kết thêm tình bạn." },
+      { date: "Tháng 5", title: "Lễ Tri Ân & Trưởng Thành", desc: "Lưu giữ bộ ảnh kỷ yếu và lời hẹn ước tương lai." }
+    ];
+
+    const timelineList = document.getElementById("timelineList");
+    milestones.forEach((ms, idx) => {
+      const item = document.createElement("div");
+      item.className = "timeline-item";
+      item.innerHTML = `<div class="timeline-box"><div class="timeline-date" data-sync="ms_date_${idx}">${ms.date}</div><div class="timeline-title" data-sync="ms_title_${idx}">${ms.title}</div><div class="timeline-desc" data-sync="ms_desc_${idx}">${ms.desc}</div></div>`;
+      item.querySelectorAll('[data-sync]').forEach(bindSyncElement);
+      timelineList.appendChild(item);
+    });
+
+    const initialNotes = [
+      { id: "init_1", text: "Cảm ơn cả lớp đã làm nên một năm học thật đáng nhớ. Đừng quên nhau nhé!", author: "— Trần Thịnh", color: "pink" },
+      { id: "init_2", text: "Chúc tụi mình thi đỗ nguyện vọng mơ ước và luôn giữ lửa thanh xuân.", author: "— Minh Quân", color: "yellow" },
+      { id: "init_3", text: "Nhớ nhất là những giờ ra chơi ồn ào và những buổi chiều mưa tan học.", author: "— Hoàng Yến", color: "green" },
+      { id: "init_4", text: "Sau này có đi đâu xa, nhớ ghé lại thăm nhau một lần.", author: "— Kim Ngân", color: "blue" }
+    ];
+
+    const notesGrid = document.getElementById("notesGrid");
+    const renderedNoteIds = new Set();
+
+    function addStickyNote(id, text, author, color, prepend = false) {
+      if (renderedNoteIds.has(id)) return;
+      renderedNoteIds.add(id);
+
+      const note = document.createElement("div");
+      note.className = `sticky-note ${color || 'pink'}`;
+      const formattedAuthor = author.startsWith("—") ? author : `— ${author}`;
+      note.innerHTML = `<div class="note-text"></div><div class="note-author"></div>`;
+      note.querySelector(".note-text").textContent = text;
+      note.querySelector(".note-author").textContent = formattedAuthor;
+      if (prepend) notesGrid.prepend(note);
+      else notesGrid.appendChild(note);
+    }
+
+    initialNotes.forEach((n) => addStickyNote(n.id, n.text, n.author, n.color, false));
+
+    sharedNotes.map().on((data, id) => {
+      if (data && data.text && data.author) {
+        addStickyNote(id, data.text, data.author, data.color, true);
+      }
+    });
+
+    document.getElementById("noteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = document.getElementById("noteInput").value.trim();
+      const author = document.getElementById("noteAuthor").value.trim();
+      const color = document.getElementById("noteColor").value;
+      if (!text || !author) return;
+
+      const noteId = 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      sharedNotes.get(noteId).put({ text, author, color });
+      addStickyNote(noteId, text, author, color, true);
+
+      spawnHearts("💌", 6);
+      e.target.reset();
+    });
+
+    const sections = document.querySelectorAll(".section");
+    const navItems = document.querySelectorAll("#navLinks a");
+    window.addEventListener("scroll", () => {
+      let current = "home";
+      sections.forEach((sec) => {
+        if (window.scrollY >= sec.offsetTop - 130) current = sec.id;
+      });
+      navItems.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${current}`));
+    });
+  </script>
+</body>
+</html>
